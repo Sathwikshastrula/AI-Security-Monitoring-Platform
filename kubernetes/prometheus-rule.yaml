@@ -1,0 +1,52 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+
+metadata:
+  name: retailbot-alerts
+  labels:
+    release: monitoring
+
+spec:
+  groups:
+
+  - name: retailbot.rules
+
+    rules:
+
+    - alert: HighLatencyWarning
+      expr: |
+        histogram_quantile(
+          0.99,
+          sum(rate(chatbot_inference_latency_seconds_bucket[5m])) by (le)
+        ) > 0.5
+      for: 2m
+      labels:
+        severity: warning
+        priority: P2
+      annotations:
+        summary: "RetailBot latency is above 500ms"
+        description: "P99 inference latency has exceeded 500ms."
+
+    - alert: HighLatencyCritical
+      expr: |
+        histogram_quantile(
+          0.99,
+          sum(rate(chatbot_inference_latency_seconds_bucket[5m])) by (le)
+        ) > 2
+      for: 1m
+      labels:
+        severity: critical
+        priority: P0
+      annotations:
+        summary: "RetailBot latency exceeds 2 seconds"
+        description: "Critical latency detected."
+
+    - alert: ModelAccuracyLow
+      expr: chatbot_model_accuracy < 0.90
+      for: 5m
+      labels:
+        severity: warning
+        priority: P1
+      annotations:
+        summary: "Model accuracy below SLA"
+        description: "Model accuracy has remained below 90% for 5 minutes."
